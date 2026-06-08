@@ -1,0 +1,7 @@
+# private state + user-uploaded audio
+data/
+tracks/
+
+.DS_Store
+Thumbs.db
+*.log

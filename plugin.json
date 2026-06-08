@@ -1,0 +1,18 @@
+{
+  "id": "music",
+  "name": "🎵 Music Player",
+  "version": "1.0.0",
+  "description": "An office music player — play/pause, next/prev, loop a playlist, adjust volume; agents can drive it too.",
+  "panel": "panel.html",
+  "commands": [
+    { "name": "play", "args": "<name/number, empty = resume>", "desc": "Play a track" },
+    { "name": "pause", "args": "", "desc": "Pause playback" },
+    { "name": "next", "args": "", "desc": "Next track" },
+    { "name": "prev", "args": "", "desc": "Previous track" },
+    { "name": "loop", "args": "on|off", "desc": "Loop the playlist" },
+    { "name": "volume", "args": "0-100", "desc": "Set the volume" },
+    { "name": "remove", "args": "<name/number>", "desc": "Remove a track from the playlist" },
+    { "name": "status", "args": "", "desc": "What's playing right now" }
+  ],
+  "needsKeys": []
+}
