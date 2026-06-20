@@ -32,6 +32,21 @@ module.exports = (ctx) => {
     } catch { return []; }
   }
 
+  // delete a set of tracks by exact filename (robust to index-shift, unlike
+  // deleting by position one-by-one). Used by the panel's multi-select and by
+  // the `remove` command. Fixes up the current index after the cull.
+  function removeNames(names) {
+    const set = new Set(names || []);
+    let removed = 0;
+    for (const f of playlist()) {
+      if (set.has(f)) { try { fs.unlinkSync(path.join(TRACKS_DIR, f)); removed++; } catch {} }
+    }
+    const after = playlist();
+    if (state.index >= after.length) state.index = Math.max(0, after.length - 1);
+    if (!after.length) state.playing = false;
+    return { removed, count: after.length };
+  }
+
   // push state to every open panel + the office feed
   function push(note) {
     const list = playlist();
@@ -65,18 +80,21 @@ module.exports = (ctx) => {
       case "loop": state.loop = a !== "off"; push(state.loop ? "🔁 loop on" : "loop off"); return reply({ ok: true, loop: state.loop });
       case "volume": { const v = Math.max(0, Math.min(100, parseInt(a, 10) || state.volume)); state.volume = v; push("🔊 " + v); return reply({ ok: true, volume: v }); }
       case "remove": {
+        // one or many: "remove 2"  ·  "remove 2,4,5"  ·  "remove love song"
         if (!list.length) return reply({ ok: false, msg: "No tracks to remove" });
-        const n = parseInt(a, 10);
-        const idx = (!isNaN(n) && n >= 1 && n <= list.length) ? n - 1
-          : list.findIndex((f) => f.toLowerCase().includes(a.toLowerCase()));
-        const f = list[idx];
-        if (idx < 0 || !f) return reply({ ok: false, msg: "Track not found: " + a });
-        try { fs.unlinkSync(path.join(TRACKS_DIR, f)); } catch (e) { return reply({ ok: false, msg: e.message }); }
-        const after = playlist();
-        if (state.index >= after.length) state.index = Math.max(0, after.length - 1);
-        if (!after.length) state.playing = false;
-        push("🗑 removed " + f);
-        return reply({ ok: true, removed: f, count: after.length });
+        const toks = a.split(/\s*,\s*/).filter(Boolean);
+        if (!toks.length) return reply({ ok: false, msg: "Which track? e.g. remove 2  or  remove 2,4,5" });
+        const names = [];
+        for (const t of toks) {
+          const n = parseInt(t, 10);
+          const idx = (!isNaN(n) && n >= 1 && n <= list.length) ? n - 1
+            : list.findIndex((f) => f.toLowerCase().includes(t.toLowerCase()));
+          if (idx >= 0 && list[idx] && !names.includes(list[idx])) names.push(list[idx]);
+        }
+        if (!names.length) return reply({ ok: false, msg: "Track not found: " + a });
+        const r = removeNames(names);
+        push("🗑 removed " + r.removed);
+        return reply({ ok: true, removed: r.removed, names, count: r.count });
       }
       case "status": return reply({ ok: true, ...state, count: list.length, track: list[state.index] || null });
       default: return reply({ ok: false, msg: "unknown command: " + cmd });
@@ -137,6 +155,19 @@ module.exports = (ctx) => {
             res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
             res.end(JSON.stringify({ ok: true, name }));
           } catch (e) { res.writeHead(500); res.end(String(e.message)); }
+        });
+      },
+      // POST /plugin/music/remove-many  {names:[...]} — bulk delete from the
+      // panel's multi-select. Deletes by exact name so selection stays correct
+      // no matter how the indices shift mid-cull.
+      "remove-many"(req, res, { readBody }) {
+        readBody(req, (body) => {
+          let names = [];
+          try { names = JSON.parse(body || "{}").names || []; } catch {}
+          const r = removeNames(names);
+          push("🗑 removed " + r.removed);
+          res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
+          res.end(JSON.stringify({ ok: true, ...r }));
         });
       },
     },

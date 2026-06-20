@@ -5,7 +5,9 @@ plugin and a **worked example** for plugin authors. It plays audio right in the
 office overlay, with a playlist you (or an agent) can control.
 
 - Play / pause, next / prev, loop, volume
-- Upload tracks (`.mp3 / .ogg / .wav / .m4a`) and remove them
+- Upload tracks (`.mp3 / .ogg / .wav / .m4a`); **Winamp-style multi-select** to
+  bulk-delete (click / Shift-click / Ctrl-click, `Del` to remove, double-click to play)
+- Track names in **any language** (Thai, CJK, …) — no more mangled filenames
 - A seek bar backed by **ranged audio streaming** (scrub anywhere)
 - Agents can drive it: `play`, `pause`, `next`, `loop`, `volume`, `remove`, `status`
 - Live WebSocket sync — when an agent changes the track, the open panel updates
