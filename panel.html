@@ -11,7 +11,11 @@
 <title>🎵 Music</title>
 <style>
   :root { --bg:#0c1322; --fg:#dbe7ff; --dim:#7e8db0; --accent:#5ec8ff; --card:#13203a; }
-  * { box-sizing:border-box; margin:0; padding:0; font-family:'Segoe UI','Noto Sans Thai',sans-serif; }
+  /* Multilingual fallback chain: Thai (Leelawadee UI / Tahoma on Windows,
+     Noto Sans Thai on Linux, Thonburi via system on macOS) plus CJK, so song
+     names in any language render instead of blank glyphs. */
+  * { box-sizing:border-box; margin:0; padding:0;
+      font-family:'Segoe UI','Leelawadee UI',Tahoma,'Noto Sans Thai','Noto Sans CJK',system-ui,sans-serif; }
   html, body { height:100%; }
   body { background:var(--bg); color:var(--fg); padding:14px; user-select:none;
     display:flex; flex-direction:column; gap:0; overflow:hidden; }

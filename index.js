@@ -119,8 +119,16 @@ module.exports = (ctx) => {
       },
       // POST /plugin/music/upload?name=song.mp3 — add a track (raw file body)
       upload(req, res, { readBodyRaw }) {
+        // Keep the original name INCLUDING non-Latin scripts (Thai, CJK, …).
+        // Only strip what's actually unsafe: path separators (take the basename
+        // so "../x" can't escape) and control / Windows-reserved characters.
+        // The old `[^\w…]` whitelist was ASCII-only, so it turned every Thai
+        // character into "_" — the reported "Thai song names don't show" bug.
         const name = (new URL(req.url, "http://x").searchParams.get("name") || "")
-          .replace(/[^\w.\- ]/g, "_");
+          .split(/[\\/]/).pop()                  // basename → blocks path traversal
+          .replace(/[\x00-\x1f<>:"|?*]/g, "_")   // control + reserved → _
+          .replace(/^\.+/, "")                   // no leading dots
+          .trim();
         if (!/\.(mp3|ogg|wav|m4a)$/i.test(name)) { res.writeHead(400); return res.end("need .mp3/.ogg/.wav/.m4a"); }
         readBodyRaw(req, (buf) => {
           try {
